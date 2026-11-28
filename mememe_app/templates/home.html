@@ -3,6 +3,17 @@
 {% block title %}Головна | Mememe{% endblock %}
 
 {% block content %}
-    <h2>Ласкаво просимо до Mememe!</h2>
-    <p>Створюйте кімнати та спілкуйтеся разом.</p>
+    <section class="welcome">
+        <div class="welcome-copy">
+            <h2>Ласкаво просимо до Mememe!</h2>
+            <p>Створюйте кімнати та спілкуйтеся разом.</p>
+            <div class="home-actions">
+                <a class="action-button" href="{% url 'room_list' %}">Швидка гра</a>
+                <form method="post" action="{% url 'create_room' %}">
+                    {% csrf_token %}
+                    <button class="action-button" type="submit">Створити кімнату</button>
+                </form>
+            </div>
+        </div>
+    </section>
 {% endblock %}
