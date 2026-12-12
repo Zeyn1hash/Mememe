@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}{{ room.name }} | Mememe{% endblock %}
+
+{% block content %}
+    <section class="room-page">
+        <h2 class="room-title">{{ room.name }}</h2>
+
+        <div class="room-layout">
+            <section class="participants-panel" aria-label="Користувачі в кімнаті">
+                <div class="room-owner">
+                    <div class="room-avatar room-avatar--owner" role="img" aria-label="Аватар власника">{{ room.owner.name|first|upper }}</div>
+                    {% if is_owner %}
+                        <form class="nickname-edit owner-nickname-edit" method="post" action="{% url 'rename_user' room.id room.owner.id %}">
+                            {% csrf_token %}
+                            <input class="nickname-live-input" name="nickname" value="{{ room.owner.name }}" maxlength="24" aria-label="Нікнейм власника">
+                        </form>
+                    {% else %}
+                        <div class="room-owner-name">{{ room.owner.name }}</div>
+                    {% endif %}
+                    <span class="owner-label">Власник кімнати</span>
+                </div>
+
+                {% if current_user %}
+                    <div class="current-player">
+                        <div class="room-avatar" role="img" aria-label="Аватар поточного користувача">{{ current_user.name|first|upper }}</div>
+                        <form class="nickname-edit" method="post" action="{% url 'rename_user' room.id current_user.id %}">
+                            {% csrf_token %}
+                            <input class="nickname-live-input" name="nickname" value="{{ current_user.name }}" maxlength="24" aria-label="Редагувати нікнейм">
+                        </form>
+                    </div>
+                {% endif %}
+
+                <div class="participants-scroll">
+                    <div class="participants-list">
+                        <div class="participants-heading">
+                            <span>Гравці</span>
+                            <span class="participants-count">{{ participants|length }}</span>
+                        </div>
+                        {% for participant in participants %}
+                            {% if participant.id != current_user.id %}
+                                <div class="participant-row">
+                                    <div class="room-avatar" role="img" aria-label="Аватар користувача">{{ participant.name|first|upper }}</div>
+                                    <span class="participant-name">{{ participant.name }}</span>
+                                </div>
+                            {% endif %}
+                        {% empty %}
+                            <p class="participants-empty">Поки що ніхто більше не приєднався.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            <aside class="room-settings" aria-label="Налаштування кімнати">
+                <div class="settings-tabs" role="tablist" aria-label="Вкладки налаштувань">
+                    <button class="settings-tab is-active" id="modes-tab" type="button" role="tab" aria-selected="true" aria-controls="modes-panel" data-tab="modes">Режими</button>
+                    <button class="settings-tab" id="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel" data-tab="settings">Налаштування</button>
+                </div>
+
+                <div class="settings-panel is-active" id="modes-panel" role="tabpanel" aria-labelledby="modes-tab">
+                    <button class="mode-card" type="button">
+                        <span class="mode-card-title">НАСТІЛЬНА ВЕРСІЯ</span>
+                    </button>
+                    <button class="mode-card" type="button">
+                        <span class="mode-card-title">НАМАЛЮЙ МЕМ</span>
+                    </button>
+                </div>
+
+                <div class="settings-panel" id="settings-panel" role="tabpanel" aria-labelledby="settings-tab" hidden>
+                    <fieldset class="round-time">
+                        <legend>Час раунду</legend>
+                        <label><input type="radio" name="round-time" value="30"> 30 с.</label>
+                        <label><input type="radio" name="round-time" value="60"> 1 хв.</label>
+                        <label><input type="radio" name="round-time" value="180"> 3 хв.</label>
+                        <label><input type="radio" name="round-time" value="300"> 5 хв.</label>
+                    </fieldset>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <script>
+        document.querySelectorAll(".nickname-live-input").forEach(function (input) {
+            var timer;
+            input.addEventListener("input", function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    var nickname = input.value.trim();
+                    if (!nickname) {
+                        return;
+                    }
+
+                    var form = input.closest("form");
+                    var data = new FormData(form);
+                    var avatar = form.parentElement.querySelector(".room-avatar");
+                    if (avatar) {
+                        avatar.textContent = nickname.charAt(0).toUpper();
+                    }
+
+                    fetch(form.action, {
+                        method: "POST",
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        body: data
+                    }).catch(function () {
+                        return;
+                    });
+                }, 400);
+            });
+        });
+
+        document.querySelectorAll(".settings-tab").forEach(function (tab) {
+            tab.addEventListener("click", function () {
+                document.querySelectorAll(".settings-tab").forEach(function (item) {
+                    item.classList.remove("is-active");
+                    item.setAttribute("aria-selected", "false");
+                });
+                document.querySelectorAll(".settings-panel").forEach(function (panel) {
+                    panel.classList.remove("is-active");
+                    panel.hidden = true;
+                });
+
+                tab.classList.add("is-active");
+                tab.setAttribute("aria-selected", "true");
+                var panel = document.getElementById(tab.dataset.tab + "-panel");
+                panel.hidden = false;
+                panel.classList.add("is-active");
+            });
+        });
+    </script>
+{% endblock %}

@@ -32,7 +32,8 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
     .brand,
-    .action-button {
+    .action-button,
+    .nickname-input {
         transition: none;
     }
 }
@@ -40,6 +41,7 @@ h1 {
 .welcome {
     display: flex;
     align-items: flex-start;
+    gap: 48px;
     min-height: 420px;
 }
 
@@ -55,14 +57,113 @@ h1 {
     margin-left: 0;
 }
 
+.home-controls {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    margin-top: 42px;
+}
+
+.profile-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 190px;
+}
+
+.profile-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 104px;
+    height: 104px;
+    border: 4px solid #4f00a8;
+    border-radius: 50%;
+    background: rgb(255, 196, 0);
+    color: #4f00a8;
+    box-shadow: -5px 6px 0 #4f00a8;
+    font-family: fantasy, sans-serif;
+    font-size: 3em;
+    font-weight: 700;
+}
+
+.nickname-label {
+    color: #4f00a8;
+    font-family: fantasy, sans-serif;
+    font-size: 1.1em;
+}
+
+.nickname-input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 3px solid #4f00a8;
+    border-radius: 10px;
+    background: rgb(255, 248, 214);
+    color: #4f00a8;
+    box-shadow: -4px 5px 0 #4f00a8;
+    font: 600 1em fantasy, sans-serif;
+    transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.nickname-input::placeholder {
+    color: #70429c;
+    opacity: 1;
+}
+
+.nickname-input:hover {
+    background: #fff;
+}
+
+.nickname-input:focus {
+    background: #fff;
+    box-shadow: -4px 5px 0 #4f00a8, 0 0 0 3px rgb(255, 196, 0);
+    outline: none;
+}
+
 .home-actions {
     display: flex;
     gap: 24px;
-    margin-top: 42px;
 }
 
 .home-actions form {
     margin: 0;
+}
+
+.home-rooms {
+    flex: 1;
+    min-width: 220px;
+    margin: 30px 30px 0 0;
+}
+
+.home-rooms h2,
+.home-rooms p {
+    margin-left: 0;
+}
+
+.home-room-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-room-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border: 3px solid #4f00a8;
+    border-radius: 10px;
+    background: rgb(255, 196, 0);
+    color: #4f00a8;
+    box-shadow: -5px 6px 0 #4f00a8;
+    font-family: fantasy, sans-serif;
 }
 
 .action-button {
@@ -73,7 +174,7 @@ h1 {
     height: 220px;
     box-sizing: border-box;
     border: 5px solid #4f00a8;
-    border-radius: 28px;
+    border-radius: 10px;
     background: rgb(255, 196, 0);
     color: #4f00a8;
     box-shadow: -8px 10px 0 #4f00a8;
@@ -82,14 +183,16 @@ h1 {
     font-weight: 700;
     text-align: center;
     text-decoration: none;
+    text-shadow: 0px 0px 10px #ffffff;
     cursor: pointer;
     transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+    image-rendering: pixelated;
 }
 
 .action-button:hover,
 .action-button:focus-visible {
     filter: brightness(1.08);
-    transform: translateY(-8px) rotate(-1deg);
+    transform: translateY(-8px) rotate(-5deg);
     box-shadow: -11px 16px 0 #4f00a8;
     outline: none;
 }
@@ -97,6 +200,20 @@ h1 {
 .action-button:active {
     transform: translateY(4px);
     box-shadow: -4px 5px 0 #4f00a8;
+}
+
+.home-actions > .action-button {
+    background-image: url("/static/images/sanic.png");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+.home-actions form .action-button {
+    background-image: url("/static/images/hacker_meme.png");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
 }
 
 h2 {
@@ -114,4 +231,300 @@ p {
     font-family: fantasy, sans-serif;
     font-size: 1.5em;
     text-shadow: -1px 2px 0px #4f00a8;
+}
+
+.room-page {
+    width: calc(100% - 60px);
+    max-width: 1100px;
+    margin: 0 auto 40px;
+}
+
+.room-title {
+    margin: 0 0 18px;
+}
+
+.room-layout {
+    display: grid;
+    grid-template-columns: minmax(260px, 390px) minmax(340px, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.participants-panel,
+.room-settings {
+    border: 5px solid #4f00a8;
+    border-radius: 14px;
+    background: rgba(255, 248, 214, 0.72);
+    box-shadow: -9px 11px 0 #4f00a8;
+    backdrop-filter: blur(7px);
+}
+
+.participants-panel {
+    display: flex;
+    flex-direction: column;
+    height: 520px;
+    overscroll-behavior: contain;
+    scrollbar-color: #4f00a8 rgba(255, 196, 0, 0.45);
+}
+
+.room-owner {
+    flex: 0 0 auto;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    padding: 12px 10px 10px;
+    border-bottom: 3px solid #4f00a8;
+    background: rgba(255, 196, 0, 0.96);
+}
+
+.room-avatar--owner {
+    width: 68px;
+    height: 68px;
+    font-size: 2.1em;
+}
+
+.room-owner-name,
+.participant-name {
+    color: #4f00a8;
+    font-family: fantasy, sans-serif;
+    font-weight: 700;
+}
+
+.room-owner-name {
+    margin-top: 8px;
+    font-size: 1.15em;
+}
+
+.owner-label {
+    color: #70429c;
+    font-family: fantasy, sans-serif;
+}
+
+.current-player {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-bottom: 3px solid #4f00a8;
+    background: rgba(255, 196, 0, 0.92);
+}
+
+.nickname-edit {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+}
+
+.nickname-edit input {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 9px;
+    border: 3px solid #4f00a8;
+    border-radius: 8px;
+    background: rgba(255, 248, 214, 0.95);
+    color: #4f00a8;
+    font-family: fantasy, sans-serif;
+    font-weight: 700;
+}
+
+.owner-nickname-edit {
+    width: calc(100% - 24px);
+    margin-top: 8px;
+}
+
+.participants-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #4f00a8 rgba(255, 196, 0, 0.45);
+}
+
+.participants-list {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+}
+
+.participants-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px 8px;
+    color: #4f00a8;
+    border-bottom: 3px solid #4f00a8;
+    font-family: fantasy, sans-serif;
+    font-size: 1.1em;
+    font-weight: 700;
+}
+
+.participants-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgb(255, 196, 0);
+    box-shadow: -3px 4px 0 #4f00a8;
+}
+
+.participant-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 8px 10px;
+    border-bottom: 2px solid rgba(79, 0, 168, 0.25);
+}
+
+.participant-row:last-child {
+    border-bottom: 0;
+}
+
+.room-avatar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+    border: 3px solid #4f00a8;
+    border-radius: 50%;
+    background: rgb(255, 196, 0);
+    color: #4f00a8;
+    box-shadow: -4px 5px 0 #4f00a8;
+    font-family: fantasy, sans-serif;
+    font-size: 1.6em;
+    font-weight: 700;
+}
+
+.participants-empty {
+    margin: 24px 10px;
+    font-size: 1.1em;
+}
+
+.room-settings {
+    min-height: 520px;
+    overflow: hidden;
+}
+
+.settings-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 5px solid #4f00a8;
+}
+
+.settings-tab {
+    min-height: 56px;
+    border: 0;
+    background: rgba(255, 248, 214, 0.86);
+    color: #4f00a8;
+    font-family: fantasy, sans-serif;
+    font-size: 1.1em;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.settings-tab + .settings-tab {
+    border-left: 3px solid #4f00a8;
+}
+
+.settings-tab.is-active {
+    background: rgb(255, 196, 0);
+}
+
+.settings-panel {
+    display: grid;
+    gap: 18px;
+    padding: 18px;
+}
+
+.settings-panel[hidden] {
+    display: none;
+}
+
+.mode-card {
+    min-height: 130px;
+    border: 4px solid #4f00a8;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255, 196, 0, 0.95), rgba(255, 248, 214, 0.95));
+    color: #4f00a8;
+    box-shadow: -7px 8px 0 #4f00a8;
+    font-family: fantasy, sans-serif;
+    cursor: pointer;
+}
+
+.mode-card:hover,
+.mode-card:focus-visible {
+    transform: translateY(-4px) rotate(-1deg);
+    outline: 3px solid rgb(255, 196, 0);
+}
+
+.mode-card-title {
+    font-size: 1.5em;
+    font-weight: 700;
+}
+
+.round-time {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    border: 0;
+    color: #4f00a8;
+    font-family: fantasy, sans-serif;
+    font-size: 1.25em;
+}
+
+.round-time legend {
+    margin-bottom: 12px;
+    font-size: 1.25em;
+    font-weight: 700;
+}
+
+.round-time label {
+    padding: 12px;
+    border: 3px solid #4f00a8;
+    border-radius: 8px;
+    background: rgba(255, 248, 214, 0.9);
+}
+
+.round-time input {
+    accent-color: #4f00a8;
+}
+
+@media (max-width: 760px) {
+    .welcome {
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .home-controls {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .home-actions {
+        flex-direction: column;
+    }
+
+    .home-rooms {
+        width: calc(100% - 60px);
+        margin: 0 30px;
+    }
+
+    .room-page {
+        width: calc(100% - 30px);
+    }
+
+    .room-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .participants-panel {
+        height: 520px;
+    }
 }

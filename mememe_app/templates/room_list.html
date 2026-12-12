@@ -7,7 +7,17 @@
     {% if rooms %}
         <ul>
             {% for room in rooms %}
-                <li>{{ room.name }}</li>
+                <li>
+                    <a href="{% url 'room_detail' room.id %}">{{ room.name }}</a>
+                    <form method="post" action="{% url 'join_room' room.id %}">
+                        {% csrf_token %}
+                        <label>
+                            Нікнейм
+                            <input type="text" name="nickname" maxlength="24" value="{{ request.session.nickname|default:'' }}">
+                        </label>
+                        <button type="submit">Приєднатися</button>
+                    </form>
+                </li>
             {% endfor %}
         </ul>
     {% else %}

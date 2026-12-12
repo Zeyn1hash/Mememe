@@ -7,13 +7,61 @@
         <div class="welcome-copy">
             <h2>Ласкаво просимо до Mememe!</h2>
             <p>Створюйте кімнати та спілкуйтеся разом.</p>
-            <div class="home-actions">
-                <a class="action-button" href="{% url 'room_list' %}">Швидка гра</a>
-                <form method="post" action="{% url 'create_room' %}">
-                    {% csrf_token %}
-                    <button class="action-button" type="submit">Створити кімнату</button>
-                </form>
+            <div class="home-controls">
+                <div class="profile-card">
+                    <div class="profile-avatar" role="img" aria-label="Аватар користувача">M</div>
+                    <label class="nickname-label" for="nickname">Нікнейм</label>
+                    <input class="nickname-input" id="nickname" name="nickname" type="text" maxlength="24" autocomplete="nickname" placeholder="Введіть нікнейм" value="{{ nickname }}">
+                </div>
+                <div class="home-actions">
+                    <button class="action-button" type="button">ШВИДКА ГРА</button>
+                    <form method="post" action="{% url 'create_room' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="nickname" id="create-nickname" value="">
+                        <button class="action-button" type="submit">СТВОРИТИ КІМНАТУ</button>
+                    </form>
+                </div>
             </div>
         </div>
+        <aside class="home-rooms">
+            <h2>Кімнати</h2>
+            {% if rooms %}
+                <ul class="home-room-list">
+                    {% for room in rooms %}
+                        <li>
+                            <span>{{ room.name }}</span>
+                            <form method="post" action="{% url 'join_room' room.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="nickname" class="join-nickname">
+                                <button type="submit">Приєднатися</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>Поки що кімнат немає.</p>
+            {% endif %}
+        </aside>
     </section>
+
+    <script>
+        (function () {
+            var nicknameInput = document.getElementById("nickname");
+            var createNickname = document.getElementById("create-nickname");
+
+            document.querySelectorAll(".home-actions form").forEach(function (form) {
+                form.addEventListener("submit", function () {
+                    if (createNickname) {
+                        createNickname.value = nicknameInput.value;
+                    }
+                });
+            });
+
+            document.querySelectorAll(".join-nickname").forEach(function (input) {
+                input.closest("form").addEventListener("submit", function () {
+                    input.value = nicknameInput.value;
+                });
+            });
+        }());
+    </script>
 {% endblock %}
