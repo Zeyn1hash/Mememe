@@ -18,8 +18,74 @@
         {% endblock %}
     </main>
 
+    <div class="avatar-picker" id="avatar-picker" hidden>
+        <div class="avatar-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="avatar-picker-title">
+            <div class="avatar-picker-heading">
+                <h2 id="avatar-picker-title">Обрати аватарку</h2>
+                <button class="avatar-picker-close" type="button" aria-label="Закрити">×</button>
+            </div>
+            <div class="avatar-picker-options">
+                <button class="avatar-option" type="button" data-avatar="{% static 'images/avatars/avatar-1.png' %}" aria-label="Аватарка 1">
+                    <img src="{% static 'images/avatars/avatar-1.png' %}" alt="">
+                </button>
+                <button class="avatar-option" type="button" data-avatar="{% static 'images/avatars/avatar-2.png' %}" aria-label="Аватарка 2">
+                    <img src="{% static 'images/avatars/avatar-2.png' %}" alt="">
+                </button>
+                <button class="avatar-option" type="button" data-avatar="{% static 'images/avatars/avatar-3.png' %}" aria-label="Аватарка 3">
+                    <img src="{% static 'images/avatars/avatar-3.png' %}" alt="">
+                </button>
+            </div>
+        </div>
+    </div>
+
     <footer>
         <p>&copy; 2004 Mememe. Усі права не захищені.</p>
     </footer>
+
+    <script>
+        (function () {
+            var picker = document.getElementById("avatar-picker");
+            var currentTarget = null;
+
+            function closePicker() {
+                picker.hidden = true;
+                if (currentTarget) {
+                    currentTarget.focus();
+                }
+                currentTarget = null;
+            }
+
+            document.querySelectorAll(".avatar-editable, [data-avatar-editable]").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    currentTarget = button;
+                    picker.hidden = false;
+                    picker.querySelector(".avatar-picker-close").focus();
+                });
+            });
+
+            document.querySelectorAll(".avatar-option").forEach(function (option) {
+                option.addEventListener("click", function () {
+                    if (!currentTarget) {
+                        return;
+                    }
+                    var image = currentTarget.querySelector("img");
+                    image.src = option.dataset.avatar;
+                    closePicker();
+                });
+            });
+
+            picker.querySelector(".avatar-picker-close").addEventListener("click", closePicker);
+            picker.addEventListener("click", function (event) {
+                if (event.target === picker) {
+                    closePicker();
+                }
+            });
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && !picker.hidden) {
+                    closePicker();
+                }
+            });
+        }());
+    </script>
 </body>
 </html>

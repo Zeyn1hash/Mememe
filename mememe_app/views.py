@@ -64,6 +64,7 @@ def room_detail(request, room_id):
     if current_user_id is None:
         if request.session.get("owner_room_id") == room.id:
             current_user_id = room.owner_id
+            remember_room_member(request, room.id, room.owner_id)
         else:
             random_name = random_nickname()
             participant, _ = User.objects.get_or_create(name=random_name)
@@ -75,13 +76,16 @@ def room_detail(request, room_id):
     if current_user and current_user.id == room.owner_id:
         current_user = None
     participants = list(room.participants.exclude(id=room.owner_id).distinct())
+    is_owner = (
+        request.session.get("owner_room_id") == room.id
+        and current_user_id == room.owner_id
+    )
 
     return render(request, "room_detail.html", {
         "room": room,
         "participants": participants,
         "current_user": current_user,
-        "is_owner": request.session.get("nickname") == room.owner.name
-            and request.session.get("owner_room_id") == room.id,
+        "is_owner": is_owner,
     })
 
 
@@ -93,7 +97,11 @@ def rename_user(request, room_id, user_id):
     user = get_object_or_404(User, id=user_id)
     members = room_member_mapping(request)
     is_current_member = members.get(str(room.id)) == user.id
-    is_owner = request.session.get("owner_room_id") == room.id and room.owner_id == user.id
+    is_owner = (
+        request.session.get("owner_room_id") == room.id
+        and room.owner_id == user.id
+        and members.get(str(room.id)) == room.owner_id
+    )
 
     if is_current_member or is_owner:
         nickname = request.POST.get("nickname", "").strip()
@@ -105,3 +113,47 @@ def rename_user(request, room_id, user_id):
                 return JsonResponse({"nickname": user.name})
 
     return redirect("room_detail", room_id=room.id)
+
+
+def leave_room(request, room_id):
+    room = get_object_or_404(Room, id=room_id)
+    if request.method != "POST":
+        return redirect("room_detail", room_id=room.id)
+
+    members = room_member_mapping(request)
+    user_id = members.pop(str(room.id), None)
+
+    if user_id == room.owner_id:
+        through = room.participants.through
+        earliest_membership = (
+            through.objects.filter(room_id=room.id)
+            .exclude(user_id=room.owner_id)
+            .order_by("id")
+            .first()
+        )
+
+        if earliest_membership is not None:
+            new_owner = User.objects.get(id=earliest_membership.user_id)
+            room.participants.remove(new_owner)
+            room.owner = new_owner
+            room.save(update_fields=["owner"])
+            members[str(room.id)] = new_owner.id
+            request.session["owner_room_id"] = room.id
+            request.session["nickname"] = new_owner.name
+        else:
+            room.delete()
+            if request.session.get("owner_room_id") == room.id:
+                request.session.pop("owner_room_id", None)
+            request.session["room_members"] = members
+            request.session.modified = True
+            return redirect("home")
+    elif user_id:
+        user = User.objects.filter(id=user_id).first()
+        if user:
+            room.participants.remove(user)
+            if not room.participants.exists():
+                room.delete()
+
+    request.session["room_members"] = members
+    request.session.modified = True
+    return redirect("home")

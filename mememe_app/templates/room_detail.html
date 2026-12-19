@@ -1,21 +1,33 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ room.name }} | Mememe{% endblock %}
 
 {% block content %}
     <section class="room-page">
-        <h2 class="room-title">{{ room.name }}</h2>
+        <div class="room-nav">
+            <h2 class="room-title">{{ room.name }}</h2>
+            <form class="leave-room-form" method="post" action="{% url 'leave_room' room.id %}">
+                {% csrf_token %}
+                <button class="leave-room-button" type="submit">Від'єднатися</button>
+            </form>
+        </div>
 
         <div class="room-layout">
             <section class="participants-panel" aria-label="Користувачі в кімнаті">
                 <div class="room-owner">
-                    <div class="room-avatar room-avatar--owner" role="img" aria-label="Аватар власника">{{ room.owner.name|first|upper }}</div>
                     {% if is_owner %}
+                        <button class="room-avatar room-avatar--owner avatar-editable" type="button" aria-label="Обрати власну аватарку">
+                            <img src="{% static 'images/avatars/avatar-1.png' %}" alt="">
+                        </button>
                         <form class="nickname-edit owner-nickname-edit" method="post" action="{% url 'rename_user' room.id room.owner.id %}">
                             {% csrf_token %}
                             <input class="nickname-live-input" name="nickname" value="{{ room.owner.name }}" maxlength="24" aria-label="Нікнейм власника">
                         </form>
                     {% else %}
+                        <div class="room-avatar room-avatar--owner">
+                            <img src="{% static 'images/avatars/avatar-1.png' %}" alt="">
+                        </div>
                         <div class="room-owner-name">{{ room.owner.name }}</div>
                     {% endif %}
                     <span class="owner-label">Власник кімнати</span>
@@ -23,7 +35,9 @@
 
                 {% if current_user %}
                     <div class="current-player">
-                        <div class="room-avatar" role="img" aria-label="Аватар поточного користувача">{{ current_user.name|first|upper }}</div>
+                        <button class="room-avatar avatar-editable" type="button" aria-label="Обрати власну аватарку">
+                            <img src="{% static 'images/avatars/avatar-2.png' %}" alt="">
+                        </button>
                         <form class="nickname-edit" method="post" action="{% url 'rename_user' room.id current_user.id %}">
                             {% csrf_token %}
                             <input class="nickname-live-input" name="nickname" value="{{ current_user.name }}" maxlength="24" aria-label="Редагувати нікнейм">
@@ -40,7 +54,9 @@
                         {% for participant in participants %}
                             {% if participant.id != current_user.id %}
                                 <div class="participant-row">
-                                    <div class="room-avatar" role="img" aria-label="Аватар користувача">{{ participant.name|first|upper }}</div>
+                                    <div class="room-avatar">
+                                        <img src="{% static 'images/avatars/avatar-3.png' %}" alt="">
+                                    </div>
                                     <span class="participant-name">{{ participant.name }}</span>
                                 </div>
                             {% endif %}
@@ -80,6 +96,32 @@
     </section>
 
     <script>
+        (function () {
+            var leavingRoom = false;
+            var leaveForm = document.querySelector(".leave-room-form");
+            var leaveUrl = leaveForm.action;
+            var csrfToken = leaveForm.querySelector("[name=csrfmiddlewaretoken]").value;
+
+            leaveForm.addEventListener("submit", function () {
+                leavingRoom = true;
+            });
+
+            window.addEventListener("beforeunload", function (event) {
+                if (leavingRoom) {
+                    return;
+                }
+                event.preventDefault();
+                event.returnValue = "";
+            });
+
+            window.addEventListener("pagehide", function () {
+                if (leavingRoom) {
+                    return;
+                }
+                navigator.sendBeacon(leaveUrl, new URLSearchParams({csrfmiddlewaretoken: csrfToken}));
+            });
+        }());
+
         document.querySelectorAll(".nickname-live-input").forEach(function (input) {
             var timer;
             input.addEventListener("input", function () {
@@ -92,11 +134,6 @@
 
                     var form = input.closest("form");
                     var data = new FormData(form);
-                    var avatar = form.parentElement.querySelector(".room-avatar");
-                    if (avatar) {
-                        avatar.textContent = nickname.charAt(0).toUpper();
-                    }
-
                     fetch(form.action, {
                         method: "POST",
                         headers: {

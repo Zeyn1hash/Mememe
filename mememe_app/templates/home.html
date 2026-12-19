@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Головна | Mememe{% endblock %}
 
@@ -9,7 +10,9 @@
             <p>Створюйте кімнати та спілкуйтеся разом.</p>
             <div class="home-controls">
                 <div class="profile-card">
-                    <div class="profile-avatar" role="img" aria-label="Аватар користувача">M</div>
+                    <button class="profile-avatar" data-avatar-editable type="button" aria-label="Аватар користувача">
+                        <img src="{% static 'images/avatars/avatar-1.png' %}" alt="">
+                    </button>
                     <label class="nickname-label" for="nickname">Нікнейм</label>
                     <input class="nickname-input" id="nickname" name="nickname" type="text" maxlength="24" autocomplete="nickname" placeholder="Введіть нікнейм" value="{{ nickname }}">
                 </div>

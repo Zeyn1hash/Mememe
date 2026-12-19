@@ -77,12 +77,75 @@ class PageTests(TestCase):
         detail_response = self.client.get(f"/rooms/{room.id}/")
         self.assertContains(detail_response, "Новий гравець")
 
+    def test_leave_room_removes_participant(self):
+        owner = User.objects.create(name="Власник")
+        participant = User.objects.create(name="Гравець")
+        room = Room.objects.create(name="Кімната 1", owner=owner)
+        room.participants.add(participant)
+        session = self.client.session
+        session["room_members"] = {str(room.id): participant.id}
+        session.save()
+
+        response = self.client.post(f"/rooms/{room.id}/leave/")
+
+        self.assertRedirects(response, "/")
+        self.assertFalse(Room.objects.filter(id=room.id).exists())
+
+    def test_owner_leave_promotes_first_participant(self):
+        owner = User.objects.create(name="Власник")
+        first_participant = User.objects.create(name="Перший")
+        second_participant = User.objects.create(name="Другий")
+        room = Room.objects.create(name="Кімната 1", owner=owner)
+        room.participants.add(first_participant)
+        room.participants.add(second_participant)
+        session = self.client.session
+        session["room_members"] = {str(room.id): owner.id}
+        session["owner_room_id"] = room.id
+        session["nickname"] = owner.name
+        session.save()
+
+        response = self.client.post(f"/rooms/{room.id}/leave/")
+
+        room.refresh_from_db()
+        self.assertRedirects(response, "/")
+        self.assertEqual(room.owner_id, first_participant.id)
+        self.assertFalse(room.participants.filter(id=first_participant.id).exists())
+        self.assertTrue(room.participants.filter(id=second_participant.id).exists())
+        session = self.client.session
+        self.assertEqual(session["room_members"][str(room.id)], first_participant.id)
+        self.assertEqual(session["owner_room_id"], room.id)
+
+    def test_owner_leave_deletes_room_without_participants(self):
+        owner = User.objects.create(name="Власник")
+        room = Room.objects.create(name="Кімната 1", owner=owner)
+        session = self.client.session
+        session["room_members"] = {str(room.id): owner.id}
+        session["owner_room_id"] = room.id
+        session.save()
+
+        response = self.client.post(f"/rooms/{room.id}/leave/")
+
+        self.assertRedirects(response, "/")
+        self.assertFalse(Room.objects.filter(id=room.id).exists())
+
     def test_create_room_uses_submitted_nickname_as_owner(self):
         response = self.client.post("/rooms/create/", {"nickname": "Капітан"})
 
         room = Room.objects.get(name="Кімната 1")
         self.assertEqual(room.owner.name, "Капітан")
         self.assertRedirects(response, "/rooms/")
+
+    def test_owner_room_detail_hides_current_player_and_enables_owner_editing(self):
+        self.client.post("/rooms/create/", {"nickname": "Капітан"})
+        room = Room.objects.get(name="Кімната 1")
+
+        response = self.client.get(f"/rooms/{room.id}/")
+
+        self.assertContains(response, 'class="room-owner"')
+        self.assertContains(response, 'class="room-avatar room-avatar--owner avatar-editable"')
+        self.assertContains(response, 'class="nickname-edit owner-nickname-edit"')
+        self.assertContains(response, 'value="Капітан"', html=False)
+        self.assertNotContains(response, 'class="current-player"')
 
     def test_join_link_generates_nickname_when_none_is_sent(self):
         owner = User.objects.create(name="Власник")
